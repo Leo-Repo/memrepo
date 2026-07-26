@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "memrepo"
+version = "1.0.1"
+description = "Privacy-first Agent workflow for maintaining Markji memory cards."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "MemRepo Contributors" }]
+dependencies = []
+
+[project.scripts]
+memrepo = "memrepo.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

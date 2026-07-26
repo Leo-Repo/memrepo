@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/memrepo/agent-action.schema.json",
+  "title": "MemRepo Agent Action Batch",
+  "type": "object",
+  "required": ["actions"],
+  "additionalProperties": false,
+  "properties": {
+    "actions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/action" }
+    }
+  },
+  "$defs": {
+    "action": {
+      "type": "object",
+      "required": ["operation", "confirm_apply"],
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "create_card",
+            "update_card",
+            "upload_file",
+            "create_feishu_space",
+            "create_feishu_document",
+            "update_feishu_document",
+            "move_feishu_document",
+            "merge_feishu_document",
+            "delete_feishu_document",
+            "delete_feishu_space"
+          ]
+        },
+        "confirm_apply": {
+          "type": "boolean",
+          "description": "Remote writes require true. Preview and dry-run may use false."
+        },
+        "target": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "deck_id": { "type": "string" },
+            "card_id": { "type": "string" },
+            "chapter_id": { "type": "string" },
+            "file_name": { "type": "string" },
+            "space_id": { "type": "string" },
+            "node_token": { "type": "string" },
+            "parent_node_token": { "type": "string" }
+          }
+        },
+        "confirm_phrase": {
+          "type": "string",
+          "description": "Dangerous Feishu delete operations require DELETE_CONFIRMED."
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "fallback": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "format": { "type": "string", "enum": ["markji", "csv"] },
+            "path": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

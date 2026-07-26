@@ -1,0 +1,28 @@
+{
+  "cards": [
+    {
+      "deck": "Public Learning Notes",
+      "chapter": "Spaced Repetition",
+      "card_type": "qa",
+      "front": "What is the purpose of a memory card?",
+      "back": "To turn one atomic learning point into a prompt that can be reviewed over time.",
+      "tags": ["workflow", "memory"],
+      "source": {
+        "title": "Public sample note"
+      },
+      "privacy_level": "public"
+    },
+    {
+      "deck": "Public Learning Notes",
+      "chapter": "Spaced Repetition",
+      "card_type": "cloze",
+      "front": "A good card should test {{c1::one atomic idea}}.",
+      "back": "Avoid combining several unrelated facts in one review item.",
+      "tags": ["quality"],
+      "source": {
+        "title": "Public sample note"
+      },
+      "privacy_level": "public"
+    }
+  ]
+}

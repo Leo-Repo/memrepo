@@ -1,0 +1,21 @@
+{
+  "actions": [
+    {
+      "operation": "create_card",
+      "confirm_apply": false,
+      "target": {
+        "deck_id": "deck-placeholder"
+      },
+      "payload": {
+        "card": {
+          "front": "Sample front",
+          "back": "Sample back"
+        }
+      },
+      "fallback": {
+        "format": "markji",
+        "path": "exports/sample.markji.txt"
+      }
+    }
+  ]
+}

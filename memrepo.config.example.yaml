@@ -1,0 +1,54 @@
+# Copy to memrepo.private.yaml for local-only use.
+# Do not commit the private copy.
+
+runtime:
+  maimemo_token_env: MAIMEMO_TOKEN
+  feishu_token_env: FEISHU_ACCESS_TOKEN
+
+feishu:
+  allowlist:
+    - space_id: space-id-placeholder
+      root_node_token: node-token-placeholder
+      visibility: public-or-explicitly-authorized
+      allowed_operations:
+        - read
+        - create_document
+        - update_document
+        - move_document
+        - merge_document
+        - create_space
+      dangerous_operations:
+        delete_document: disabled-by-default
+        delete_space: disabled-by-default
+      deletion_policy:
+        require_explicit_space_id: true
+        require_explicit_node_token: true
+        require_preview_diff: true
+        require_confirm_phrase: DELETE_CONFIRMED
+        prefer_archive_or_move_to_trash: true
+    - space_id: another-space-id-placeholder
+      root_node_token: another-node-token-placeholder
+      visibility: public-or-explicitly-authorized
+      allowed_operations:
+        - read
+
+cards:
+  default_deck: replace-with-private-deck-name
+  default_chapter_policy: source-title
+  default_tags:
+    - public-sample
+
+maimemo:
+  update_card_path_template: /api/v1/markji/decks/{deck_id}/cards/{card_id}
+  write_policy: preview-then-confirm
+  deck_structure:
+    C++:
+      chapter_policy: docs/cpp-deck-structure.md
+      default_target_chapter: 03 声明、作用域与链接
+      chapter_map:
+        namespace: 03 声明、作用域与链接
+        using directive: 03 声明、作用域与链接
+        variable declaration: 03 声明、作用域与链接
+        storage class specifier: 03 声明、作用域与链接
+        lifetime: 04 初始化、生命周期与存储期
+        initialization: 04 初始化、生命周期与存储期

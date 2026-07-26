@@ -1,0 +1,191 @@
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+import sys
+
+from .cards import export_cards, load_cards, validate_cards
+from .feishu import list_nodes, publish_test
+from .maimemo import apply_actions, check_markji_auth, inspect_markji, list_markji_chapters, list_markji_decks, load_actions, preview_actions
+from .privacy import scan_paths
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="memrepo")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    privacy_parser = subparsers.add_parser("privacy")
+    privacy_sub = privacy_parser.add_subparsers(dest="privacy_command", required=True)
+    scan_parser = privacy_sub.add_parser("scan")
+    scan_parser.add_argument("paths", nargs="*", default=["."])
+    scan_parser.add_argument("--release", action="store_true", help="Fail on any finding.")
+
+    cards_parser = subparsers.add_parser("cards")
+    cards_sub = cards_parser.add_subparsers(dest="cards_command", required=True)
+    validate_parser = cards_sub.add_parser("validate")
+    validate_parser.add_argument("input")
+    export_parser = cards_sub.add_parser("export")
+    export_parser.add_argument("input")
+    export_parser.add_argument("--format", choices=["markji", "csv"], default="markji")
+    export_parser.add_argument("--output")
+
+    maimemo_parser = subparsers.add_parser("maimemo")
+    maimemo_sub = maimemo_parser.add_subparsers(dest="maimemo_command", required=True)
+    apply_parser = maimemo_sub.add_parser("apply")
+    apply_parser.add_argument("actions")
+    mode = apply_parser.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", action="store_true", default=True)
+    mode.add_argument("--execute", action="store_true")
+    inspect_parser = maimemo_sub.add_parser("inspect")
+    inspect_parser.add_argument("--deck-name", required=True)
+    inspect_parser.add_argument("--chapter-name")
+    inspect_parser.add_argument("--card-query")
+    list_decks_parser = maimemo_sub.add_parser("list-decks")
+    list_decks_parser.add_argument("--limit", type=int, default=100)
+    list_chapters_parser = maimemo_sub.add_parser("list-chapters")
+    list_chapters_parser.add_argument("--deck-name", required=True)
+    maimemo_sub.add_parser("check-auth")
+
+    feishu_parser = subparsers.add_parser("feishu")
+    feishu_sub = feishu_parser.add_subparsers(dest="feishu_command", required=True)
+    feishu_sub.add_parser("list-nodes")
+    publish_test_parser = feishu_sub.add_parser("publish-test")
+    mode = publish_test_parser.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", action="store_true", default=True)
+    mode.add_argument("--execute", action="store_true")
+
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "privacy" and args.privacy_command == "scan":
+            return _privacy_scan(args.paths, release=args.release)
+        if args.command == "cards" and args.cards_command == "validate":
+            return _cards_validate(args.input)
+        if args.command == "cards" and args.cards_command == "export":
+            return _cards_export(args.input, args.format, args.output)
+        if args.command == "maimemo" and args.maimemo_command == "apply":
+            return _maimemo_apply(args.actions, execute=args.execute)
+        if args.command == "maimemo" and args.maimemo_command == "inspect":
+            return _maimemo_inspect(args.deck_name, args.chapter_name, args.card_query)
+        if args.command == "maimemo" and args.maimemo_command == "list-decks":
+            return _maimemo_list_decks(args.limit)
+        if args.command == "maimemo" and args.maimemo_command == "list-chapters":
+            return _maimemo_list_chapters(args.deck_name)
+        if args.command == "maimemo" and args.maimemo_command == "check-auth":
+            return _maimemo_check_auth()
+        if args.command == "feishu" and args.feishu_command == "list-nodes":
+            return _feishu_list_nodes()
+        if args.command == "feishu" and args.feishu_command == "publish-test":
+            return _feishu_publish_test(execute=args.execute)
+    except Exception as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    return 2
+
+
+def _privacy_scan(paths: list[str], release: bool) -> int:
+    findings = scan_paths(paths)
+    if not findings:
+        print("privacy scan passed")
+        return 0
+    for finding in findings:
+        print(f"{finding.path}:{finding.line}: {finding.kind}: {finding.snippet}")
+    if release:
+        print(f"privacy scan failed: {len(findings)} finding(s)", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _cards_validate(path: str) -> int:
+    cards = load_cards(path)
+    issues = validate_cards(cards)
+    if not issues:
+        print(f"cards valid: {len(cards)} card(s)")
+        return 0
+    for issue in issues:
+        print(f"card[{issue.index}] {issue.field}: {issue.message}")
+    return 1
+
+
+def _cards_export(path: str, output_format: str, output: str | None) -> int:
+    cards = load_cards(path)
+    issues = validate_cards(cards)
+    if issues:
+        for issue in issues:
+            print(f"card[{issue.index}] {issue.field}: {issue.message}", file=sys.stderr)
+        return 1
+    rendered = export_cards(cards, output_format)
+    if output:
+        Path(output).write_text(rendered, encoding="utf-8")
+        print(f"wrote {output}")
+    else:
+        print(rendered, end="")
+    return 0
+
+
+def _maimemo_apply(path: str, execute: bool) -> int:
+    actions = load_actions(path)
+    print(preview_actions(actions))
+    results = apply_actions(actions, execute=execute)
+    print("")
+    for result in results:
+        print(f"{result.operation}: {result.status}: {result.message}")
+    return 0 if all(result.status in {"dry-run", "applied", "fallback"} for result in results) else 1
+
+
+def _maimemo_inspect(deck_name: str, chapter_name: str | None, card_query: str | None) -> int:
+    result = inspect_markji(deck_name, chapter_name=chapter_name, card_query=card_query)
+    deck = result["deck"]
+    if not deck:
+        print("deck not found")
+        return 1
+    print(f"deck: {deck['name']} ({deck['id']}) status={deck.get('status')}")
+    chapter = result["chapter"]
+    if chapter:
+        print(f"chapter: {chapter['name']} ({chapter['id']}) card_count={chapter['card_count']}")
+    print(f"matching cards: {len(result['cards'])}")
+    for card in result["cards"]:
+        preview = card["content_preview"].replace("\n", "\\n")
+        print(f"- card={card['id']} status={card.get('status')} updated={card.get('updated_time')} preview={preview}")
+    return 0
+
+
+def _maimemo_check_auth() -> int:
+    result = check_markji_auth()
+    print(f"{result.operation}: {result.status}: {result.message}")
+    return 0 if result.status == "ok" else 1
+
+
+def _maimemo_list_decks(limit: int) -> int:
+    result = list_markji_decks(limit=limit)
+    print(f"total={result.get('total')}")
+    for deck in result["decks"]:
+        print(f"- {deck.get('name')} ({deck.get('id')}) status={deck.get('status')}")
+    return 0
+
+
+def _maimemo_list_chapters(deck_name: str) -> int:
+    result = list_markji_chapters(deck_name)
+    deck = result["deck"]
+    if not deck:
+        print("deck not found")
+        return 1
+    print(f"deck: {deck.get('name')} ({deck.get('id')})")
+    for chapter in result["chapters"]:
+        print(f"- {chapter.get('name')} ({chapter.get('id')}) cards={chapter.get('card_count')}")
+    return 0
+
+
+def _feishu_list_nodes() -> int:
+    payload = list_nodes()
+    data = payload.get("data", {})
+    items = data.get("items") or data.get("nodes") or []
+    print(f"nodes: {len(items)}")
+    for item in items[:20]:
+        print(f"- {item.get('title')} type={item.get('obj_type')} has_child={item.get('has_child')}")
+    return 0
+
+
+def _feishu_publish_test(execute: bool) -> int:
+    result = publish_test(execute=execute)
+    print(f"{result.operation}: {result.status}: {result.message}")
+    return 0 if result.status in {"dry-run", "applied"} else 1

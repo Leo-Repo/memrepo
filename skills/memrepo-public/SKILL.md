@@ -1,0 +1,90 @@
+---
+name: memrepo-public
+description: Use when turning public learning material into Markji/MaiMemo memory cards, batch-import text, or safe Agent action plans while protecting private tokens, accounts, and knowledge-base content.
+---
+
+# MemRepo Public Skill
+
+Use this skill to convert public or explicitly authorized learning material into memory-card drafts and Markji batch-import content. This public skill must not contain personal API tokens, account names, private knowledge-base URLs, private card content, or private rules.
+
+## Operating Rules
+
+- Treat input as public only when the user says it is public or explicitly authorizes it for this task.
+- Never ask the user to paste API tokens into the conversation. Refer to private variables by name, such as `${MAIMEMO_TOKEN}`.
+- If material contains personal identifiers, account data, private URLs, or secrets, stop and ask for a sanitized source or explicit permission to transform a redacted version.
+- Prefer draft, lint, preview, then apply. Remote writes require an explicit action object with `confirm_apply=true`.
+- If the official API cannot safely create a card, produce Markji batch-import text or CSV instead.
+- Feishu knowledge-space or document creation is allowed only when the user explicitly requests it.
+- Feishu deletion is dangerous. Prefer archive, move, merge, or mark deprecated; delete only with exact IDs, preview, `confirm_apply=true`, and `confirm_phrase="DELETE_CONFIRMED"`.
+
+## Card Quality
+
+- Follow the three card-making principles: atomic, structured, polished.
+- Make each card atomic: one prompt should test one idea.
+- Keep each card structurally located in the deck/chapter system, and use references or card links when a small card needs broader context.
+- Make cards visually pleasant with restrained Markji-native styling, but never at the cost of clarity or review speed.
+- Prefer active recall over recognition-only prompts.
+- Keep front text short and unambiguous.
+- Keep back text complete enough to self-grade.
+- Keep each card short enough for comfortable mobile review, preferably one phone screen after the answer is revealed.
+- If a topic has several independent points, split it into multiple cards instead of making one dense card.
+- For programming cards, include a minimal code example or counterexample unless the card is purely conceptual.
+- For Markji Q/A cards through the OpenAPI, use the stable separator format `question\n---\nanswer`. Do not rely on literal `Q:`/`A:` labels or inline `[Q##...]` text for card faces.
+- Do not assume Markdown is supported. Prefer native Markji syntax such as `---`, `[T#...#text]`, `[F#...]`, and `[Choice#...]`.
+- For code examples on mobile, keep lines short and avoid wide one-line snippets. If code blocks are unsupported, style each short code line with light gray background, for example `[T#,!!f3f4f6#static const int n = 1;]`.
+- Use cloze cards only when the hidden term is the thing to remember.
+- Use multiple-choice cards only when distractors are meaningful and non-overlapping.
+- Add references only when useful, usually at the end of the answer. Prefer official docs, official references, standards-adjacent references, or high-quality maintained articles.
+- Include source title for traceability; avoid storing private source URLs unless the private overlay authorizes it.
+
+## Deck Structure
+
+- Treat each deck as a knowledge base, course, or book.
+- Automatically design a reasonable chapter structure from the actual material. Prefer official documentation, language references, API references, standards indexes, or user-supplied book/course tables of contents.
+- Choose or propose the target chapter before creating any card. Do not put cards into `默认章节` unless no better chapter exists and the user approves that fallback.
+- If the correct chapter does not exist and the API cannot create chapters, output `chapters_to_create` and stop before remote writes.
+- For programming decks, prefer chapters based on official reference/manual structure. For C++, map declarations, namespaces, scope, linkage, storage duration, `extern`, `static`, `thread_local`, `mutable`, `typedef`, and `using` alias topics to `03 声明、作用域与链接` unless the private overlay says otherwise.
+- See `docs/deck-structure-policy.md` for the expected chapter proposal format.
+- See `docs/card-authoring-policy.md` for Markji syntax, mobile sizing, code formatting, and reference rules.
+
+## Study Plan
+
+- Newly created or edited Markji cards should be added to the user's memory plan.
+- If a Markji study-plan API is available in the runtime toolset, call it after card creation/update and verify the card appears in review mode.
+- If no study-plan API is available, clearly report that the user must add the deck/chapter to the memory plan in the Markji app or website. Do not claim automatic scheduling was completed.
+- When diagnosing "answer shown immediately" on mobile, distinguish card browsing/editing from review mode: review mode requires the deck/chapter to be in the memory plan.
+
+## Output Formats
+
+For structured drafts, output JSON matching `schemas/card.schema.json`:
+
+```json
+{
+  "cards": [
+    {
+      "deck": "Deck name",
+      "chapter": "Chapter name",
+      "card_type": "qa",
+      "front": "Question",
+      "back": "Answer",
+      "tags": ["tag"],
+      "source": { "title": "Source title" },
+      "privacy_level": "public"
+    }
+  ]
+}
+```
+
+For tool actions, output JSON matching `schemas/agent-action.schema.json`. Remote write actions must first be shown as a preview, then repeated with `confirm_apply=true` only after the user confirms.
+
+For Feishu delete actions, also include `confirm_phrase: "DELETE_CONFIRMED"` and exact `target.space_id` or `target.node_token`.
+
+## Workflow
+
+1. Confirm the material is public or explicitly authorized.
+2. Infer or select the target deck chapter from official docs, books, or existing coherent deck structure.
+3. If needed, output a proposed chapter structure before drafting write actions.
+4. Draft cards in the structured schema.
+5. Remove duplicates and private details.
+6. Generate Markji batch-import text or an action plan with resolved `chapter_id`.
+7. Prefer dry-run preview before any API write.
