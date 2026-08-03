@@ -12,7 +12,7 @@ Original workflow sketch (v1 手绘版):
 
 Current architecture (v2, implemented — 浅色版):
 
-![MemRepo v2 Architecture](docs/memrepo-architecture-light.png)
+![MemRepo v2 Architecture](docs/memrepo-architecture-light.svg)
 
 Required capabilities:
 

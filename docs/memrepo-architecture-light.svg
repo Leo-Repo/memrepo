@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" font-family="Inter, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif" viewBox="0 0 1000 760">
+        <defs>
+          <marker id="arr" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#94a3b8" />
+          </marker>
+          <marker id="arr-teal" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#14b8a6" />
+          </marker>
+          <marker id="arr-rose" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#f43f5e" />
+          </marker>
+          <marker id="arr-blue" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#3b82f6" />
+          </marker>
+          <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.08"/>
+          </filter>
+        </defs>
+
+        <!-- 背景网格（浅色） -->
+        <rect width="100%" height="100%" fill="#fbfdff"/>
+        <g opacity="0.5">
+          <path d="M 40 0 L 40 760 M 80 0 L 80 760 M 120 0 L 120 760 M 160 0 L 160 760 M 200 0 L 200 760 M 240 0 L 240 760 M 280 0 L 280 760 M 320 0 L 320 760 M 360 0 L 360 760 M 400 0 L 400 760 M 440 0 L 440 760 M 480 0 L 480 760 M 520 0 L 520 760 M 560 0 L 560 760 M 600 0 L 600 760 M 640 0 L 640 760 M 680 0 L 680 760 M 720 0 L 720 760 M 760 0 L 760 760 M 800 0 L 800 760 M 840 0 L 840 760 M 880 0 L 880 760 M 920 0 L 920 760 M 960 0 L 960 760" stroke="#e2e8f0" stroke-width="0.5"/>
+          <path d="M 0 40 L 1000 40 M 0 80 L 1000 80 M 0 120 L 1000 120 M 0 160 L 1000 160 M 0 200 L 1000 200 M 0 240 L 1000 240 M 0 280 L 1000 280 M 0 320 L 1000 320 M 0 360 L 1000 360 M 0 400 L 1000 400 M 0 440 L 1000 440 M 0 480 L 1000 480 M 0 520 L 1000 520 M 0 560 L 1000 560 M 0 600 L 1000 600 M 0 640 L 1000 640 M 0 680 L 1000 680 M 0 720 L 1000 720" stroke="#e2e8f0" stroke-width="0.5"/>
+        </g>
+
+        <!-- ============ 区域边界 ============ -->
+        <rect x="20" y="120" width="230" height="520" rx="16" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5" stroke-dasharray="7,4"/>
+        <text x="40" y="142" fill="#2563eb" font-size="11" font-weight="700">① 用户交互面</text>
+        <text x="40" y="157" fill="#60a5fa" font-size="9">Hermes Gateway · 多平台</text>
+
+        <rect x="270" y="120" width="330" height="520" rx="16" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1.5" stroke-dasharray="7,4"/>
+        <text x="290" y="142" fill="#0d9488" font-size="11" font-weight="700">② MemRepo 核心</text>
+        <text x="290" y="157" fill="#2dd4bf" font-size="9">Agent + Python 库（单用户）</text>
+
+        <rect x="620" y="120" width="360" height="520" rx="16" fill="#fffbeb" stroke="#fde68a" stroke-width="1.5" stroke-dasharray="7,4"/>
+        <text x="640" y="142" fill="#d97706" font-size="11" font-weight="700">③ 外部平台</text>
+        <text x="640" y="157" fill="#fbbf24" font-size="9">云服务 · OAuth</text>
+
+        <!-- ============ ① 用户交互面 ============ -->
+        <rect x="45" y="190" width="180" height="64" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+        <text x="135" y="216" fill="#0f172a" font-size="13" font-weight="700" text-anchor="middle">🧑‍💻 Leo</text>
+        <text x="135" y="234" fill="#64748b" font-size="9" text-anchor="middle">AI 算法 / 编译器工程师</text>
+
+        <rect x="45" y="290" width="180" height="150" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5" filter="url(#shadow)"/>
+        <text x="135" y="314" fill="#1d4ed8" font-size="11" font-weight="700" text-anchor="middle">Hermes Agent</text>
+        <text x="135" y="334" fill="#64748b" font-size="9" text-anchor="middle">• LightClaw / 飞书 / 微信</text>
+        <text x="135" y="350" fill="#64748b" font-size="9" text-anchor="middle">• CLI 直接调用</text>
+        <text x="135" y="366" fill="#64748b" font-size="9" text-anchor="middle">• cron 定时同步</text>
+        <text x="135" y="390" fill="#3b82f6" font-size="8" text-anchor="middle">memrepo-public skill</text>
+        <text x="135" y="403" fill="#3b82f6" font-size="8" text-anchor="middle">制卡 · 归类 · 重组</text>
+
+        <!-- 复习反馈（手动） -->
+        <rect x="45" y="480" width="180" height="105" rx="12" fill="#fff1f2" stroke="#fda4af" stroke-width="1.5" filter="url(#shadow)"/>
+        <text x="135" y="504" fill="#e11d48" font-size="11" font-weight="700" text-anchor="middle">🔄 复习反馈</text>
+        <text x="135" y="524" fill="#64748b" font-size="9" text-anchor="middle">墨墨复习中记不住？</text>
+        <text x="135" y="540" fill="#64748b" font-size="9" text-anchor="middle">告诉 Agent → 补卡/强化</text>
+        <text x="135" y="562" fill="#f43f5e" font-size="8" text-anchor="middle">（平台暂无复习数据 API）</text>
+
+        <!-- ============ ② MemRepo 核心 ============ -->
+        <rect x="295" y="190" width="280" height="70" rx="12" fill="#ffffff" stroke="#5eead4" stroke-width="1.5" filter="url(#shadow)"/>
+        <text x="435" y="216" fill="#0f172a" font-size="12" font-weight="700" text-anchor="middle">Agent 编排（LLM）</text>
+        <text x="435" y="236" fill="#64748b" font-size="9" text-anchor="middle">知识判断 · 章节归类 · 书式行文</text>
+
+        <rect x="295" y="300" width="280" height="180" rx="12" fill="#ffffff" stroke="#5eead4" stroke-width="1.5" filter="url(#shadow)"/>
+        <text x="435" y="324" fill="#0f172a" font-size="12" font-weight="700" text-anchor="middle">memrepo 库</text>
+        <text x="435" y="350" fill="#475569" font-size="9" text-anchor="middle">oidc.py     OAuth 自动续期</text>
+        <text x="435" y="368" fill="#475569" font-size="9" text-anchor="middle">maimemo.py  卡片 CRUD / 查询</text>
+        <text x="435" y="386" fill="#475569" font-size="9" text-anchor="middle">sync.py     拉卡 → 书式 Markdown</text>
+        <text x="435" y="404" fill="#475569" font-size="9" text-anchor="middle">feishu.py   markdown → docx 发布</text>
+        <text x="435" y="430" fill="#14b8a6" font-size="8" text-anchor="middle">privacy scan · 原子化校验</text>
+        <text x="435" y="446" fill="#14b8a6" font-size="8" text-anchor="middle">upsert 整篇重建策略</text>
+
+        <rect x="330" y="525" width="210" height="60" rx="12" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.5" filter="url(#shadow)"/>
+        <text x="435" y="549" fill="#0f172a" font-size="10" font-weight="700" text-anchor="middle">本地凭据存储</text>
+        <text x="435" y="567" fill="#7c3aed" font-size="8" text-anchor="middle">maimemo_tokens.json · .env</text>
+
+        <!-- ============ ③ 外部平台 ============ -->
+        <rect x="645" y="190" width="310" height="64" rx="12" fill="#ffffff" stroke="#fda4af" stroke-width="1.5" filter="url(#shadow)"/>
+        <text x="800" y="216" fill="#0f172a" font-size="12" font-weight="700" text-anchor="middle">墨墨 OIDC 授权</text>
+        <text x="800" y="234" fill="#64748b" font-size="9" text-anchor="middle">accounts.maimemo.com · prompt=consent</text>
+
+        <rect x="645" y="295" width="150" height="170" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+        <text x="720" y="318" fill="#0f172a" font-size="11" font-weight="700" text-anchor="middle">墨墨记忆卡</text>
+        <text x="720" y="338" fill="#64748b" font-size="9" text-anchor="middle">Markji OpenAPI</text>
+        <text x="720" y="356" fill="#64748b" font-size="9" text-anchor="middle">牌组 / 章节 / 卡片</text>
+        <text x="720" y="372" fill="#64748b" font-size="9" text-anchor="middle">34 张 C++ 卡</text>
+        <text x="720" y="398" fill="#f59e0b" font-size="8" text-anchor="middle">复习在 App 内进行</text>
+        <text x="720" y="412" fill="#f59e0b" font-size="8" text-anchor="middle">（无学习数据 API）</text>
+
+        <rect x="820" y="295" width="135" height="170" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+        <text x="887" y="318" fill="#0f172a" font-size="11" font-weight="700" text-anchor="middle">飞书知识库</text>
+        <text x="887" y="340" fill="#64748b" font-size="8.5" text-anchor="middle">CPP 书结构</text>
+        <text x="887" y="356" fill="#64748b" font-size="8.5" text-anchor="middle">第 1 章 声明与类型基础</text>
+        <text x="887" y="372" fill="#64748b" font-size="8.5" text-anchor="middle">第 2 章 控制流与函数</text>
+        <text x="887" y="388" fill="#64748b" font-size="8.5" text-anchor="middle">第 3 章 类与对象</text>
+        <text x="887" y="404" fill="#64748b" font-size="8.5" text-anchor="middle">第 4 章 模板与泛型</text>
+        <text x="887" y="420" fill="#64748b" font-size="8.5" text-anchor="middle">第 5 章 标准库</text>
+        <text x="887" y="444" fill="#d97706" font-size="8" text-anchor="middle">整篇重建 · 自动同步</text>
+
+        <!-- ============ 连线 ============ -->
+        <!-- Leo → Agent -->
+        <line x1="135" y1="254" x2="135" y2="288" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+        <text x="145" y="275" fill="#94a3b8" font-size="8">对话/指令</text>
+
+        <!-- Agent → memrepo -->
+        <line x1="435" y1="260" x2="435" y2="298" stroke="#14b8a6" stroke-width="1.5" marker-end="url(#arr-teal)"/>
+        <text x="448" y="283" fill="#94a3b8" font-size="8">调用</text>
+
+        <!-- memrepo → 墨墨 OIDC（虚线 rose） -->
+        <path d="M 575 320 L 610 320 Q 620 320 620 310 L 620 250 Q 620 224 645 224" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arr-rose)"/>
+        <text x="610" y="280" fill="#f43f5e" font-size="8">refresh 自动续期</text>
+
+        <!-- memrepo → 墨墨 API -->
+        <line x1="575" y1="360" x2="643" y2="360" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+        <text x="605" y="352" fill="#94a3b8" font-size="8">Bearer</text>
+
+        <!-- memrepo → 飞书 -->
+        <path d="M 575 400 L 600 400 Q 610 400 610 410 L 610 440 Q 610 450 620 450 L 818 450" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+        <text x="680" y="442" fill="#94a3b8" font-size="8">tenant token · 发布/重建</text>
+
+        <!-- 复习反馈：墨墨 → 反馈框 -->
+        <path d="M 645 380 L 610 380 Q 600 380 600 390 L 600 520 Q 600 532 228 532" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arr-rose)"/>
+        <text x="420" y="515" fill="#f43f5e" font-size="8">App 内复习 → 薄弱点手动反馈</text>
+
+        <!-- 飞书 → 复习辅助 -->
+        <path d="M 887 467 L 887 500 Q 887 515 870 515 L 500 515 Q 480 515 480 500 L 480 260" fill="none" stroke="#8b5cf6" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arr-blue)"/>
+        <text x="700" y="508" fill="#8b5cf6" font-size="8">知识回读 · 复习辅助</text>
+
+        <!-- ============ 图例 ============ -->
+        <rect x="700" y="620" width="280" height="118" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+        <text x="716" y="640" fill="#0f172a" font-size="10" font-weight="700">图例</text>
+        <rect x="716" y="650" width="14" height="9" rx="2" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1"/>
+        <text x="738" y="658" fill="#475569" font-size="8">用户交互面</text>
+        <rect x="716" y="665" width="14" height="9" rx="2" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1"/>
+        <text x="738" y="673" fill="#475569" font-size="8">MemRepo 核心</text>
+        <rect x="716" y="680" width="14" height="9" rx="2" fill="#fffbeb" stroke="#fde68a" stroke-width="1"/>
+        <text x="738" y="688" fill="#475569" font-size="8">外部平台</text>
+        <line x1="716" y1="698" x2="730" y2="698" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <text x="738" y="701" fill="#475569" font-size="8">OAuth / 反馈回路</text>
+        <line x1="716" y1="713" x2="730" y2="713" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="738" y="716" fill="#475569" font-size="8">数据发布 / 回读</text>
+      </svg>
