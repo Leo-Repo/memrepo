@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 import sys
 
 from .cards import export_cards, load_cards, validate_cards
 from .feishu import list_nodes, publish_test
 from .maimemo import apply_actions, check_markji_auth, inspect_markji, list_markji_chapters, list_markji_decks, load_actions, preview_actions
+from .oidc import OidcError, build_auth_url, exchange_code, load_tokens, refresh_tokens, resolve_access_token
 from .privacy import scan_paths
 
 
@@ -46,6 +48,13 @@ def main(argv: list[str] | None = None) -> int:
     list_chapters_parser.add_argument("--deck-name", required=True)
     maimemo_sub.add_parser("check-auth")
 
+    oidc_url_parser = maimemo_sub.add_parser("oidc-auth-url")
+    oidc_url_parser.add_argument("--print-only", action="store_true", help="Print the URL without extra instructions.")
+    oidc_exchange_parser = maimemo_sub.add_parser("oidc-exchange")
+    oidc_exchange_parser.add_argument("code")
+    maimemo_sub.add_parser("oidc-refresh")
+    maimemo_sub.add_parser("oidc-status")
+
     feishu_parser = subparsers.add_parser("feishu")
     feishu_sub = feishu_parser.add_subparsers(dest="feishu_command", required=True)
     feishu_sub.add_parser("list-nodes")
@@ -72,6 +81,14 @@ def main(argv: list[str] | None = None) -> int:
             return _maimemo_list_chapters(args.deck_name)
         if args.command == "maimemo" and args.maimemo_command == "check-auth":
             return _maimemo_check_auth()
+        if args.command == "maimemo" and args.maimemo_command == "oidc-auth-url":
+            return _maimemo_oidc_auth_url(print_only=args.print_only)
+        if args.command == "maimemo" and args.maimemo_command == "oidc-exchange":
+            return _maimemo_oidc_exchange(args.code)
+        if args.command == "maimemo" and args.maimemo_command == "oidc-refresh":
+            return _maimemo_oidc_refresh()
+        if args.command == "maimemo" and args.maimemo_command == "oidc-status":
+            return _maimemo_oidc_status()
         if args.command == "feishu" and args.feishu_command == "list-nodes":
             return _feishu_list_nodes()
         if args.command == "feishu" and args.feishu_command == "publish-test":
@@ -153,6 +170,56 @@ def _maimemo_check_auth() -> int:
     result = check_markji_auth()
     print(f"{result.operation}: {result.status}: {result.message}")
     return 0 if result.status == "ok" else 1
+
+
+def _maimemo_oidc_auth_url(print_only: bool = False) -> int:
+    url = build_auth_url()
+    if print_only:
+        print(url)
+        return 0
+    print("Open the following URL in a browser, authorize, then paste the code:\n")
+    print(url)
+    print("\nThen run: python -m memrepo maimemo oidc-exchange <CODE>")
+    return 0
+
+
+def _maimemo_oidc_exchange(code: str) -> int:
+    try:
+        tokens = exchange_code(code)
+    except OidcError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    print("authorization succeeded")
+    print(f"scope: {tokens.get('scope')}")
+    print(f"expires_in: {tokens.get('expires_in')}s")
+    print("refresh_token:", "saved" if tokens.get("refresh_token") else "NOT ISSUED (need prompt=consent)")
+    return 0
+
+
+def _maimemo_oidc_refresh() -> int:
+    try:
+        tokens = refresh_tokens()
+    except (OidcError, json.JSONDecodeError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    print("refresh succeeded")
+    print(f"scope: {tokens.get('scope')}")
+    print(f"expires_in: {tokens.get('expires_in')}s")
+    return 0
+
+
+def _maimemo_oidc_status() -> int:
+    try:
+        token = resolve_access_token()
+        tokens = load_tokens()
+    except (OidcError, json.JSONDecodeError) as exc:
+        print(f"status: unavailable ({exc})")
+        return 1
+    saved_at = int(tokens.get("saved_at", 0))
+    expires_in = int(tokens.get("expires_in", 0))
+    print(f"status: ok (token {token[:8]}..., refresh={'yes' if tokens.get('refresh_token') else 'no'}, "
+          f"expires_in={expires_in}s, saved_at={saved_at})")
+    return 0
 
 
 def _maimemo_list_decks(limit: int) -> int:

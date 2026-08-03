@@ -82,11 +82,31 @@ python -m memrepo cards export examples/cards.sample.json --format markji
 python -m memrepo maimemo apply examples/actions.sample.json --dry-run
 ```
 
-To execute Markji/MaiMemo actions, configure credentials outside the repo:
+To execute Markji/MaiMemo actions, configure credentials outside the repo.
+
+**Route 1 — personal runtime token (quick validation):**
 
 ```bash
 export MAIMEMO_TOKEN="replace-with-your-runtime-token"
 python -m memrepo maimemo apply examples/actions.sample.json --execute
 ```
+
+**Route 2 — OIDC application (preferred, long-lived):** after your open-platform
+application is approved, configure the client credentials and run the
+authorization flow once:
+
+```bash
+export MAIMEMO_CLIENT_ID="..." MAIMEMO_CLIENT_SECRET="..." \
+       MAIMEMO_REDIRECT_URI="https://your-domain" \
+       MAIMEMO_SCOPES="openid profile open.markji.content offline_access"
+python -m memrepo maimemo oidc-auth-url        # open the printed URL, authorize
+python -m memrepo maimemo oidc-exchange <CODE> # exchange the code for tokens
+python -m memrepo maimemo oidc-status          # verify tokens are healthy
+python -m memrepo maimemo list-decks           # API calls use the OIDC token automatically
+```
+
+The OIDC access token refreshes automatically near expiry via the stored
+`refresh_token` (requires `prompt=consent` at authorization time — the CLI adds
+it for you). See `docs/api-application.md` for full details and known pitfalls.
 
 The repository intentionally excludes `.env`, `memrepo.private.yaml`, `exports/`, logs, caches, and any real API credentials.

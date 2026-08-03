@@ -40,6 +40,69 @@ https://accounts.maimemo.com/oidc
 
 Request only the minimum scopes needed for the current feature. If a token expires or returns 401/403, reauthorize instead of logging the old token.
 
+### Verified OIDC Operational Notes (2026-08)
+
+These notes were confirmed against the live MaiMemo OIDC issuer.
+
+**Issuer endpoints (from `/.well-known/openid-configuration`):**
+
+```text
+authorization_endpoint: https://accounts.maimemo.com/oidc/auth
+token_endpoint:         https://accounts.maimemo.com/oidc/token
+userinfo_endpoint:      https://accounts.maimemo.com/oidc/me
+```
+
+**Scopes for Markji card access** (as listed on the open platform "业务授权范围"):
+
+```text
+open.memo.content:read   墨墨背单词内容读取
+open.memo.content        墨墨背单词内容读写
+open.memo.study:read     墨墨背单词学习记录读取
+open.memo.study          墨墨背单词学习记录读写
+open.markji.content:read 墨墨记忆卡内容读取
+open.markji.content      墨墨记忆卡内容读写
+offline_access           离线访问
+```
+
+Recommended request scope for MemRepo (read/write cards + offline refresh):
+
+```text
+openid profile open.markji.content offline_access
+```
+
+**Known pitfalls (all hit in production):**
+
+1. **`prompt=consent` is REQUIRED to obtain a refresh_token.** Without it the
+   server silently drops `offline_access` and the token response contains no
+   `refresh_token`. The platform documents this on the permission page.
+2. **`product` is NOT a valid scope** for Markji data access; requesting it
+   returns `error=invalid_scope`. Use `open.markji.content`.
+3. **The server rotates `refresh_token` on every refresh** — always persist the
+   newly returned refresh_token or the next refresh will fail with
+   `invalid_grant`.
+4. **A refresh request must echo the originally granted scope**, otherwise the
+   server returns `error=invalid_scope, "refresh token missing requested scope"`.
+5. **GitHub Pages / static hosts work fine as a callback target** — the browser
+   redirects to `https://your-domain/?code=...`, the static page 404s, and the
+   `code` value can be copied from the address bar and exchanged manually.
+6. `access_token` has a 24h lifetime (`expires_in: 86400`); `offline_access`
+   refresh keeps it alive indefinitely.
+
+**MemRepo CLI integration** (after approval, with `MAIMEMO_CLIENT_ID` /
+`MAIMEMO_CLIENT_SECRET` / `MAIMEMO_REDIRECT_URI` configured):
+
+```bash
+python -m memrepo maimemo oidc-auth-url          # print authorization URL (prompt=consent included)
+python -m memrepo maimemo oidc-exchange CODE     # exchange code -> save tokens (~/.hermes/maimemo_tokens.json)
+python -m memrepo maimemo oidc-refresh           # force refresh (also used automatically when near expiry)
+python -m memrepo maimemo oidc-status            # show token health
+python -m memrepo maimemo list-decks             # normal API calls now use the OIDC token automatically
+```
+
+`resolve_access_token()` (in `src/memrepo/oidc.py`) is used by all Markji API
+calls: it returns a valid token, refreshes automatically near expiry, and falls
+back to the legacy `MAIMEMO_TOKEN` env var when no OIDC tokens are stored.
+
 ### Homepage URL and Callback URL
 
 For a formal OAuth/OIDC application, you need at least one reachable HTTPS web page. The platform documentation says the homepage must be an online HTTPS page and should use the same domain as the login callback URL.

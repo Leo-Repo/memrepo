@@ -5,8 +5,9 @@ import json
 import os
 from pathlib import Path
 from typing import Any
-from urllib import error, request
 
+from .oidc import OidcError, resolve_access_token
+from urllib import error, request
 
 BASE_URL = "https://open.maimemo.com/open"
 
@@ -124,9 +125,10 @@ def _update_card(action: dict[str, Any]) -> ApplyResult:
         return ApplyResult("update_card", "blocked", "target.card_id is required.")
     if not content:
         return ApplyResult("update_card", "blocked", "payload.content or payload.front/back is required.")
-    token = os.environ.get("MAIMEMO_TOKEN")
-    if not token:
-        return ApplyResult("update_card", "blocked", "MAIMEMO_TOKEN is not configured in the runtime environment.")
+    try:
+        token = resolve_access_token()
+    except OidcError as exc:
+        return ApplyResult("update_card", "blocked", str(exc))
 
     api_path = path_template.format(deck_id=deck_id, card_id=card_id)
     body = {
@@ -150,9 +152,10 @@ def _create_card(action: dict[str, Any]) -> ApplyResult:
         return ApplyResult("create_card", "blocked", "target.chapter_id is required.")
     if not content:
         return ApplyResult("create_card", "blocked", "payload.content or payload.front/back is required.")
-    token = os.environ.get("MAIMEMO_TOKEN")
-    if not token:
-        return ApplyResult("create_card", "blocked", "MAIMEMO_TOKEN is not configured in the runtime environment.")
+    try:
+        token = resolve_access_token()
+    except OidcError as exc:
+        return ApplyResult("create_card", "blocked", str(exc))
     body = {"card": {"content": content, "grammar_version": grammar_version}}
     if "order" in action:
         body["order"] = action["order"]
@@ -225,9 +228,7 @@ def normalize_bearer_token(token: str) -> str:
 
 def inspect_markji(deck_name: str, chapter_name: str | None = None, card_query: str | None = None) -> dict[str, Any]:
     load_dotenv()
-    token = os.environ.get("MAIMEMO_TOKEN")
-    if not token:
-        raise RuntimeError("MAIMEMO_TOKEN is not configured in the runtime environment.")
+    token = resolve_access_token()
     decks_payload = api_get("/api/v1/markji/decks?limit=100", token)
     decks = decks_payload.get("decks", [])
     deck = next((item for item in decks if item.get("name") == deck_name), None)
@@ -254,9 +255,7 @@ def inspect_markji(deck_name: str, chapter_name: str | None = None, card_query: 
 
 def list_markji_decks(limit: int = 100) -> dict[str, Any]:
     load_dotenv()
-    token = os.environ.get("MAIMEMO_TOKEN")
-    if not token:
-        raise RuntimeError("MAIMEMO_TOKEN is not configured in the runtime environment.")
+    token = resolve_access_token()
     payload = api_get(f"/api/v1/markji/decks?limit={limit}", token)
     decks = [_public_deck(deck) for deck in payload.get("decks", [])]
     return {"total": payload.get("total"), "decks": decks}
@@ -264,9 +263,7 @@ def list_markji_decks(limit: int = 100) -> dict[str, Any]:
 
 def list_markji_chapters(deck_name: str) -> dict[str, Any]:
     load_dotenv()
-    token = os.environ.get("MAIMEMO_TOKEN")
-    if not token:
-        raise RuntimeError("MAIMEMO_TOKEN is not configured in the runtime environment.")
+    token = resolve_access_token()
     decks_payload = api_get("/api/v1/markji/decks?limit=100", token)
     decks = decks_payload.get("decks", [])
     deck = next((item for item in decks if item.get("name") == deck_name), None)
@@ -279,9 +276,10 @@ def list_markji_chapters(deck_name: str) -> dict[str, Any]:
 
 def check_markji_auth() -> ApplyResult:
     load_dotenv()
-    token = os.environ.get("MAIMEMO_TOKEN")
-    if not token:
-        return ApplyResult("auth_check", "blocked", "MAIMEMO_TOKEN is not configured in the runtime environment.")
+    try:
+        token = resolve_access_token()
+    except OidcError as exc:
+        return ApplyResult("auth_check", "blocked", str(exc))
     try:
         payload = api_get("/api/v1/markji/decks?limit=1", token)
     except ApiError as exc:
