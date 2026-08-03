@@ -30,34 +30,48 @@ Reference documents:
 
 ## Current Release
 
-Version: `v1.00.01`
+Version: `v1.1.0`
 
-This release only proves the local Agent workflow for creating and maintaining Markji/MaiMemo memory cards through the Markji OpenAPI.
+This release implements the full personal-agent workflow: capture fragmented
+knowledge anywhere, let an AI Agent turn it into memory cards, sync cards into
+a book-structured Feishu knowledge base, and gradually build a personal
+knowledge library.
 
 Implemented:
 
 - Local CLI for privacy scanning, card validation, Markji card inspection, card creation, and card updates.
+- **MaiMemo OIDC OAuth 2.0** (Route 2): authorization-code flow with
+  `refresh_token` auto-renewal (requires `prompt=consent`), token rotation,
+  and automatic fallback to the legacy `MAIMEMO_TOKEN` env var.
+- **Feishu knowledge-base publishing**: create / list / clear / rebuild wiki
+  documents, markdown -> docx block conversion, and an `upsert` flow that
+  rebuilds a document in place (整篇重建).
+- **`memrepo sync`**: fetch a Markji deck (optionally one chapter), render a
+  book-style Markdown document, and publish/rebuild it in a Feishu wiki space.
 - Public Agent skill and private overlay template.
 - Mobile-first Markji card authoring rules: atomic, structured, polished.
-- C++ deck experiment using Markji API.
+- C++ deck experiment using Markji API (34 cards across 3 chapters).
 
-Not implemented yet:
+Not implemented yet (out of scope for single-user use):
 
-- Full MemRepo Gateway service.
-- Doubao/web Agent calling a hosted Gateway.
-- OAuth Route 2 production token management.
-- Feishu document publishing/sync. The Feishu service has not connected successfully yet.
+- Multi-user token management / per-user authorization.
+- Full MemRepo Gateway HTTP service (the local CLI + Agent skill covers the
+  single-user workflow).
+- Markji review/study-data API is not exposed by the open platform yet; the
+  review-feedback loop relies on the user telling the Agent which cards need
+  reinforcement.
 
-Target architecture, not completed in this version:
+Target architecture (single-user, implemented):
 
 ```text
-Doubao / Web Agent / Skill
+Hermes / Doubao / Web Agent + Skill
         ↓
-MemRepo Gateway
+memrepo CLI (oidc.py · maimemo.py · sync.py · feishu.py)
         ↓
-Markji / MaiMemo Memory Card API
-        ↓
-Feishu Document API
+Markji / MaiMemo Memory Card API  ──┐
+        └── 复习反馈（手动）          │
+                                   ↓
+                          Feishu Wiki 书结构（整篇重建）
 ```
 
 This repository is safe to publish by design:
@@ -108,5 +122,18 @@ python -m memrepo maimemo list-decks           # API calls use the OIDC token au
 The OIDC access token refreshes automatically near expiry via the stored
 `refresh_token` (requires `prompt=consent` at authorization time — the CLI adds
 it for you). See `docs/api-application.md` for full details and known pitfalls.
+
+**Sync a deck (or one chapter) into a Feishu wiki document:**
+
+```bash
+export FEISHU_SPACE_ALLOWLIST="space-id" FEISHU_APP_ID="..." FEISHU_APP_SECRET="..."
+python -m memrepo sync --deck "C++" --space-id <space-id> --title "第 1 章 声明与类型基础"
+python -m memrepo sync --deck "C++" --chapter "名称空间" --space-id <space-id> --title "..." --output ch.md
+```
+
+The sync command rebuilds the target document in place (整篇重建): existing
+document with the same title is cleared and rewritten, otherwise a new wiki
+node is created. Chapter grouping is done by the Markji chapter the cards
+belong to.
 
 The repository intentionally excludes `.env`, `memrepo.private.yaml`, `exports/`, logs, caches, and any real API credentials.

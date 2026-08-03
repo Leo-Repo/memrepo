@@ -126,6 +126,194 @@ def _text_block(content: str) -> dict[str, Any]:
     return {"block_type": 2, "text": {"elements": [{"text_run": {"content": content}}]}}
 
 
+def create_wiki_document(space_id: str, title: str, parent_node_token: str = "") -> dict[str, Any]:
+    """Create a docx wiki node and return its node_token / obj_token / url."""
+    ctx = load_feishu_context()
+    node_body: dict[str, Any] = {"obj_type": "docx", "node_type": "origin", "title": title}
+    if parent_node_token:
+        node_body["parent_node_token"] = parent_node_token
+    created = _request_json(
+        "POST", f"/wiki/v2/spaces/{parse.quote(space_id)}/nodes", node_body, ctx["token"]
+    )
+    node = created.get("data", {}).get("node", {})
+    return {
+        "node_token": node.get("node_token"),
+        "document_id": node.get("obj_token"),
+        "url": node.get("url"),
+        "title": node.get("title") or title,
+    }
+
+
+def list_wiki_documents(space_id: str) -> list[dict[str, Any]]:
+    """List top-level wiki nodes of a space (title -> node_token / obj_token)."""
+    ctx = load_feishu_context()
+    payload = _request_json(
+        "GET", f"/wiki/v2/spaces/{parse.quote(space_id)}/nodes?page_size=50", None, ctx["token"]
+    )
+    items = payload.get("data", {}).get("items", [])
+    result = []
+    for item in items:
+        node = item.get("node", item)
+        result.append(
+            {
+                "title": node.get("title"),
+                "node_token": node.get("node_token"),
+                "document_id": node.get("obj_token"),
+                "obj_type": node.get("obj_type"),
+                "url": node.get("url"),
+            }
+        )
+    return result
+
+
+def clear_document(document_id: str) -> None:
+    """Delete all child blocks of a document (keep the page root block)."""
+    ctx = load_feishu_context()
+    payload = _request_json(
+        "GET", f"/docx/v1/documents/{parse.quote(document_id)}/blocks?page_size=500", None, ctx["token"]
+    )
+    items = payload.get("data", {}).get("items", [])
+    top = [it.get("block_id") for it in items if it.get("parent_id") == document_id]
+    if not top:
+        return
+    body = {"start_index": 0, "end_index": len(top)}
+    _request_json(
+        "DELETE",
+        f"/docx/v1/documents/{parse.quote(document_id)}/blocks/{parse.quote(document_id)}/children/batch_delete",
+        body,
+        ctx["token"],
+    )
+
+
+def update_wiki_title(space_id: str, node_token: str, title: str) -> None:
+    """Rename a wiki node."""
+    ctx = load_feishu_context()
+    _request_json(
+        "POST",
+        f"/wiki/v2/spaces/{parse.quote(space_id)}/nodes/{parse.quote(node_token)}/update_title",
+        {"title": title},
+        ctx["token"],
+    )
+
+
+def _md_text_element(content: str) -> dict[str, Any]:
+    return {"text_run": {"content": content}}
+
+
+def _md_text_block(content: str) -> dict[str, Any]:
+    return {"block_type": 2, "text": {"elements": [_md_text_element(content)]}}
+
+
+def _md_heading(level: int, content: str) -> dict[str, Any]:
+    bt = {1: 3, 2: 4, 3: 5}[level]
+    field = {1: "heading1", 2: "heading2", 3: "heading3"}[level]
+    return {"block_type": bt, field: {"elements": [_md_text_element(content)]}}
+
+
+def _md_code(content: str) -> dict[str, Any]:
+    return {"block_type": 14, "code": {"elements": [_md_text_element(content)]}}
+
+
+def _md_quote(content: str) -> dict[str, Any]:
+    return {"block_type": 15, "quote": {"elements": [_md_text_element(content)]}}
+
+
+def _md_bullet(content: str) -> dict[str, Any]:
+    return {"block_type": 12, "bullet": {"elements": [_md_text_element(content)]}}
+
+
+def markdown_to_blocks(md_text: str) -> list[dict[str, Any]]:
+    """Convert book-style Markdown to Feishu docx blocks (block_type verified: h1=3, h2=4, h3=5, code=14, quote=15, bullet=12, text=2)."""
+    blocks: list[dict[str, Any]] = []
+    lines = md_text.splitlines()
+    i, in_code, code_buf = 0, False, []
+    while i < len(lines):
+        line = lines[i]
+        s = line.strip()
+        if s.startswith("```"):
+            if in_code:
+                blocks.append(_md_code("\n".join(code_buf)))
+                code_buf, in_code = [], False
+            else:
+                in_code = True
+            i += 1
+            continue
+        if in_code:
+            code_buf.append(line)
+            i += 1
+            continue
+        if not s:
+            i += 1
+            continue
+        if s.startswith("# "):
+            blocks.append(_md_heading(1, s[2:]))
+        elif s.startswith("## "):
+            blocks.append(_md_heading(2, s[3:]))
+        elif s.startswith("### "):
+            blocks.append(_md_heading(3, s[4:]))
+        elif s.startswith("> "):
+            blocks.append(_md_quote(s[2:]))
+        elif s.startswith("| "):
+            rows = []
+            while i < len(lines) and lines[i].strip().startswith("|"):
+                rows.append([c.strip() for c in lines[i].strip().strip("|").split("|")])
+                i += 1
+            data_rows = [r for r in rows if not all(re.fullmatch(r":?-{2,}:?", c) for c in r)]
+            if len(data_rows) >= 2:
+                blocks.append(_md_text_block("【表格】" + " | ".join(data_rows[0])))
+                for r in data_rows[1:]:
+                    blocks.append(_md_bullet(" | ".join(r)))
+            continue
+        elif s.startswith("- "):
+            blocks.append(_md_bullet(re.sub(r"\*\*(.+?)\*\*", r"\1", s[2:])))
+        else:
+            blocks.append(_md_text_block(re.sub(r"\*\*(.+?)\*\*", r"\1", s)))
+        i += 1
+    if code_buf:
+        blocks.append(_md_code("\n".join(code_buf)))
+    return blocks
+
+
+def publish_markdown(document_id: str, md_text: str, chunk_size: int = 20) -> int:
+    """Write markdown content into a docx document, returning blocks written."""
+    ctx = load_feishu_context()
+    blocks = markdown_to_blocks(md_text)
+    written = 0
+    for start in range(0, len(blocks), chunk_size):
+        chunk = blocks[start : start + chunk_size]
+        _request_json(
+            "POST",
+            f"/docx/v1/documents/{parse.quote(document_id)}/blocks/{parse.quote(document_id)}/children",
+            {"children": chunk, "index": -1},
+            ctx["token"],
+        )
+        written += len(chunk)
+    return written
+
+
+def upsert_wiki_document(
+    space_id: str,
+    title: str,
+    md_text: str,
+    parent_node_token: str = "",
+) -> dict[str, Any]:
+    """Create or fully rebuild (整篇重建) a wiki document from markdown.
+
+    - If a top-level node with the same title exists, clear it and rewrite.
+    - Otherwise create a new node, then write the content.
+    Returns {node_token, document_id, url, action}.
+    """
+    existing = [n for n in list_wiki_documents(space_id) if n.get("title") == title]
+    if existing:
+        doc = existing[0]
+        clear_document(doc["document_id"])
+        written = publish_markdown(doc["document_id"], md_text)
+        return {**doc, "action": "rebuilt", "blocks": written}
+    created = create_wiki_document(space_id, title, parent_node_token=parent_node_token)
+    written = publish_markdown(created["document_id"], md_text)
+    return {**created, "action": "created", "blocks": written}
+
+
 def _request_json(method: str, api_path: str, body: dict[str, Any] | None, token: str) -> dict[str, Any]:
     url = BASE_URL.rstrip("/") + "/" + api_path.lstrip("/")
     data = None if body is None else json.dumps(body, ensure_ascii=False).encode("utf-8")

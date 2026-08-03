@@ -6,10 +6,11 @@ from pathlib import Path
 import sys
 
 from .cards import export_cards, load_cards, validate_cards
-from .feishu import list_nodes, publish_test
+from .feishu import list_nodes, publish_test, upsert_wiki_document
 from .maimemo import apply_actions, check_markji_auth, inspect_markji, list_markji_chapters, list_markji_decks, load_actions, preview_actions
 from .oidc import OidcError, build_auth_url, exchange_code, load_tokens, refresh_tokens, resolve_access_token
 from .privacy import scan_paths
+from .sync import cards_to_book_document, fetch_deck_cards
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -55,6 +56,14 @@ def main(argv: list[str] | None = None) -> int:
     maimemo_sub.add_parser("oidc-refresh")
     maimemo_sub.add_parser("oidc-status")
 
+    sync_parser = subparsers.add_parser("sync")
+    sync_parser.add_argument("--deck", required=True, help="Markji deck name to sync")
+    sync_parser.add_argument("--chapter", default="", help="Only sync this chapter's cards")
+    sync_parser.add_argument("--space-id", required=True, help="Feishu wiki space_id")
+    sync_parser.add_argument("--title", required=True, help="Feishu document title")
+    sync_parser.add_argument("--subtitle", default="", help="Document subtitle/quote")
+    sync_parser.add_argument("--output", help="Also write the generated markdown to this file")
+
     feishu_parser = subparsers.add_parser("feishu")
     feishu_sub = feishu_parser.add_subparsers(dest="feishu_command", required=True)
     feishu_sub.add_parser("list-nodes")
@@ -89,6 +98,8 @@ def main(argv: list[str] | None = None) -> int:
             return _maimemo_oidc_refresh()
         if args.command == "maimemo" and args.maimemo_command == "oidc-status":
             return _maimemo_oidc_status()
+        if args.command == "sync":
+            return _sync_deck_to_feishu(args)
         if args.command == "feishu" and args.feishu_command == "list-nodes":
             return _feishu_list_nodes()
         if args.command == "feishu" and args.feishu_command == "publish-test":
@@ -219,6 +230,37 @@ def _maimemo_oidc_status() -> int:
     expires_in = int(tokens.get("expires_in", 0))
     print(f"status: ok (token {token[:8]}..., refresh={'yes' if tokens.get('refresh_token') else 'no'}, "
           f"expires_in={expires_in}s, saved_at={saved_at})")
+    return 0
+
+
+def _sync_deck_to_feishu(args: argparse.Namespace) -> int:
+    """Sync a Markji deck into a Feishu wiki document (整篇重建)."""
+    try:
+        data = fetch_deck_cards(args.deck, chapter_name=args.chapter or None)
+    except Exception as exc:
+        print(f"error: fetch deck failed: {exc}", file=sys.stderr)
+        return 2
+    deck = data["deck"]
+    if not deck:
+        print(f"error: deck '{args.deck}' not found", file=sys.stderr)
+        return 1
+    cards = data["cards"]
+    if args.chapter and not cards:
+        available = [c.get("name") for c in data["chapters"]]
+        print(f"error: chapter '{args.chapter}' not found in deck. Available: {available}", file=sys.stderr)
+        return 1
+    subtitle = args.subtitle or f"来源：墨墨记忆卡 {args.deck} 牌组 · 自动同步"
+    md_doc = cards_to_book_document(cards, args.title, subtitle=subtitle)
+    if args.output:
+        Path(args.output).write_text(md_doc, encoding="utf-8")
+        print(f"wrote markdown: {args.output}")
+    try:
+        result = upsert_wiki_document(args.space_id, args.title, md_doc)
+    except Exception as exc:
+        print(f"error: feishu publish failed: {exc}", file=sys.stderr)
+        return 2
+    print(f"synced: {result.get('action')} '{result.get('title')}' blocks={result.get('blocks')}")
+    print(f"url: {result.get('url')}")
     return 0
 
 
