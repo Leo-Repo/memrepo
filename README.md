@@ -6,9 +6,13 @@ MemRepo helps a private web/cross-platform Agent turn public learning material i
 
 MemRepo is intended to solve a small but persistent learning workflow problem: capture valuable fragmented knowledge anywhere, let an AI Agent turn it into memory cards, add those cards to a memory plan, and gradually build a personal knowledge base.
 
-Original workflow sketch:
+Original workflow sketch (v1 手绘版):
 
 ![Workflow board](https://cdn.nlark.com/yuque/0/2026/jpeg/21623960/1784969390087-9332f4c2-a49d-4a0d-b7fd-888a0b6b2f4d.jpeg)
+
+Current architecture (v2, implemented — 浅色版):
+
+![MemRepo v2 Architecture](docs/memrepo-architecture-light.png)
 
 Required capabilities:
 
