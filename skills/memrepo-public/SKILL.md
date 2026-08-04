@@ -24,6 +24,20 @@ Use this skill to convert public or explicitly authorized learning material into
 - Keep each card structurally located in the deck/chapter system, and use references or card links when a small card needs broader context.
 - Make cards visually pleasant with restrained Markji-native styling, but never at the cost of clarity or review speed.
 - Prefer active recall over recognition-only prompts.
+- **Active-recall scenario first (官方制卡指南)**: the front must show a clear
+  recall scenario — never ask "why / what is X" without first showing X.
+  For concept/mechanism cards, put a short code example on the front as the
+  scenario (with a lead-in such as `看这段代码：`), then ask the question.
+  A bare question like `emitAction 如何被设置为 DumpAST？` is NOT acceptable;
+  it must be prefixed with the defining code (cl::opt + clEnumValN) and the
+  usage situation (`-emit=ast`).
+- **Vary question formats by knowledge type**: concept/mechanism → Q/A with
+  scenario code on the front; concrete value/API name/keyword → cloze (挖空);
+  easily-confused items → multiple choice with meaningful, non-overlapping
+  distractors; structure/flow/diagram → image with mask. Do not default to
+  Q/A only.
+- Keep deck format consistent: do not mix choice/cloze/Q&A cards back to back
+  unless the knowledge type demands it.
 - Keep front text short and unambiguous.
 - Keep back text complete enough to self-grade.
 - Keep each card short enough for comfortable mobile review, preferably one phone screen after the answer is revealed.
