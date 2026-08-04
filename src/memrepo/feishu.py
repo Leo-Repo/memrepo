@@ -200,14 +200,53 @@ def _md_text_element(content: str) -> dict[str, Any]:
     return {"text_run": {"content": content}}
 
 
+_INLINE_RE = re.compile(r"(`[^`\n]+`|\*\*(.+?)\*\*)")
+
+
+def _md_elements(content: str) -> list[dict[str, Any]]:
+    """Parse **bold** and `inline code` markers into styled text runs.
+
+    Feishu text_run supports text_element_style with inline_code/bold, so
+    markdown inline markers must be converted — raw backticks render literally.
+    """
+    elements: list[dict[str, Any]] = []
+    pos = 0
+    for m in _INLINE_RE.finditer(content):
+        if m.start() > pos:
+            elements.append(_md_text_element(content[pos : m.start()]))
+        token = m.group(0)
+        if token.startswith("`"):
+            elements.append(
+                {
+                    "text_run": {
+                        "content": token[1:-1],
+                        "text_element_style": {"inline_code": True},
+                    }
+                }
+            )
+        else:
+            elements.append(
+                {
+                    "text_run": {
+                        "content": token[2:-2],
+                        "text_element_style": {"bold": True},
+                    }
+                }
+            )
+        pos = m.end()
+    if pos < len(content):
+        elements.append(_md_text_element(content[pos:]))
+    return elements or [_md_text_element("")]
+
+
 def _md_text_block(content: str) -> dict[str, Any]:
-    return {"block_type": 2, "text": {"elements": [_md_text_element(content)]}}
+    return {"block_type": 2, "text": {"elements": _md_elements(content)}}
 
 
 def _md_heading(level: int, content: str) -> dict[str, Any]:
     bt = {1: 3, 2: 4, 3: 5}[level]
     field = {1: "heading1", 2: "heading2", 3: "heading3"}[level]
-    return {"block_type": bt, field: {"elements": [_md_text_element(content)]}}
+    return {"block_type": bt, field: {"elements": _md_elements(content)}}
 
 
 def _md_code(content: str) -> dict[str, Any]:
@@ -215,11 +254,11 @@ def _md_code(content: str) -> dict[str, Any]:
 
 
 def _md_quote(content: str) -> dict[str, Any]:
-    return {"block_type": 15, "quote": {"elements": [_md_text_element(content)]}}
+    return {"block_type": 15, "quote": {"elements": _md_elements(content)}}
 
 
 def _md_bullet(content: str) -> dict[str, Any]:
-    return {"block_type": 12, "bullet": {"elements": [_md_text_element(content)]}}
+    return {"block_type": 12, "bullet": {"elements": _md_elements(content)}}
 
 
 def markdown_to_blocks(md_text: str) -> list[dict[str, Any]]:
@@ -260,14 +299,16 @@ def markdown_to_blocks(md_text: str) -> list[dict[str, Any]]:
                 i += 1
             data_rows = [r for r in rows if not all(re.fullmatch(r":?-{2,}:?", c) for c in r)]
             if len(data_rows) >= 2:
-                blocks.append(_md_text_block("【表格】" + " | ".join(data_rows[0])))
+                # 表格降级为要点列表（手机端友好）：表头行加粗 + 数据行要点。
+                # 注意：不做真表格块（block_type 31/32），保持移动端可读性。
+                blocks.append(_md_bullet(" | ".join(f"**{c}**" for c in data_rows[0])))
                 for r in data_rows[1:]:
                     blocks.append(_md_bullet(" | ".join(r)))
             continue
         elif s.startswith("- "):
-            blocks.append(_md_bullet(re.sub(r"\*\*(.+?)\*\*", r"\1", s[2:])))
+            blocks.append(_md_bullet(s[2:]))
         else:
-            blocks.append(_md_text_block(re.sub(r"\*\*(.+?)\*\*", r"\1", s)))
+            blocks.append(_md_text_block(s))
         i += 1
     if code_buf:
         blocks.append(_md_code("\n".join(code_buf)))
