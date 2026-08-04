@@ -19,23 +19,36 @@ Per the official Markji card-making guide (墨墨记忆卡 260413 公告):
 
 **Rule: never ask "why / what is X" without first showing X.**
 
+**2.1 范式（迭代确认版）：**
+
+1. **标题 = 核心知识点短语**（一行），不是操作指令。
+   - ❌ `看这段代码：`、`对比两种写法：`
+   - ✅ `引用的底层本质`、`指针与引用的区别`、`auto 与 auto & 的区别`
+2. **衔接语 = 自然引导**，不带身份标签。
+   - ❌ `面试官追问：…`（无信息量，已废弃）
+   - ✅ `sizeof(枚举) 一定等于 sizeof(int) 吗？看这段——底层类型由什么决定：`
+3. **代码只在正面出现一次**，问题紧扣代码上下文提出。
+   - 背面**不重复展示**正面已有的代码，直接解答
+   - 背面可保留**独有的补充代码**（反例、推荐写法、等价形式、手动赋值示例等）
+4. **问题要联系上下文具体提出**，而非泛泛而问。
+
 Bad front (bare question, no context):
 
 ```text
 emitAction 如何被设置为 DumpAST？
 ```
 
-Good front (scenario code + situation + question — three-part):
+Good front (标题 + 自然衔接 + 代码 + 紧扣代码的问题):
 
 ```text
-LLVM 命令行工具中定义枚举选项：
+clEnumValN 的映射机制
+
+用户敲 -emit=ast，程序怎么知道要设成 DumpAST？看这段注册代码：
 
 static cl::opt<enum Action> emitAction("emit", ...);
 cl::values(clEnumValN(DumpAST, "ast", "output the AST dump"));
 
-用户执行：-emit=ast
-
-请问 emitAction 的值会被设置成什么？为什么？
+用户执行 -emit=ast 后，emitAction 变成什么？为什么？
 ```
 
 For a "概念/机制" card, put the code example **in the front** as the
