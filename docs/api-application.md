@@ -85,7 +85,14 @@ openid profile open.markji.content offline_access
 5. **GitHub Pages / static hosts work fine as a callback target** — the browser
    redirects to `https://your-domain/?code=...`, the static page 404s, and the
    `code` value can be copied from the address bar and exchanged manually.
-6. `access_token` has a 24h lifetime (`expires_in: 86400`); `offline_access`
+6. **Deck / chapter / card IDs are bound to the authorization context.** The
+   same MaiMemo account sees different `mkjd_*` / `mkjch_*` / `mkjc_*` IDs
+   depending on the credential used (legacy personal token vs OIDC access
+   token). IDs cached from an old token will fail with
+   `common_invalid_res_id` (HTTP 400) once you switch auth routes. Always
+   re-query deck/chapter IDs with the token you are about to use — never
+   hardcode IDs from a different authorization context.
+7. `access_token` has a 24h lifetime (`expires_in: 86400`); `offline_access`
    refresh keeps it alive indefinitely.
 
 **MemRepo CLI integration** (after approval, with `MAIMEMO_CLIENT_ID` /
