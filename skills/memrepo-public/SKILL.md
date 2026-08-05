@@ -54,6 +54,10 @@ Use this skill to convert public or explicitly authorized learning material into
 - Use cloze cards only when the hidden term is the thing to remember.
 - Use multiple-choice cards only when distractors are meaningful and non-overlapping.
 - Add references only when useful, usually at the end of the answer. Prefer official docs, official references, standards-adjacent references, or high-quality maintained articles.
+- **面试相关点必须对标高质量题库**：卡片内容凡涉及面试考点/问法，优先参考
+  `references/interview-question-sources.md`（剑指 Offer、LeetCode/力扣、CodeTop、
+  牛客真题、百面机器学习、深度学习500问、LLM 面试仓库、awesome-compilers、
+  BBuf/tvm_mlir_learn 等，含编译器/AI 编译器方向）。问法对标题库，答案内容以官方文档/教材为准。
 - Include source title for traceability; avoid storing private source URLs unless the private overlay authorizes it.
 
 ## Deck Structure
