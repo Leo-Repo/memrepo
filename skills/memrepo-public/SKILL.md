@@ -1,6 +1,6 @@
 ---
 name: memrepo-public
-description: Use when turning public learning material into Markji/MaiMemo memory cards, batch-import text, or safe Agent action plans while protecting private tokens, accounts, and knowledge-base content.
+description: Use when turning public learning material into Markji/MaiMemo memory cards, batch-import text, or safe Agent action plans while protecting private tokens, accounts, and knowledge-base content. CANONICAL authoring-policy skill for the memrepo domain — extend this skill, don't fork it (see productivity/memory-card-workflows for operations).
 ---
 
 # MemRepo Public Skill
