@@ -36,6 +36,12 @@ Use this skill to convert public or explicitly authorized learning material into
   - 衔接语 = 自然引导，**不带身份标签**（勿用"面试官追问："）
   - 代码**只在正面出现一次**，问题紧扣代码上下文具体提出
   - 背面**不重复**正面已有代码，直接解答；可保留背面独有的补充代码（反例、推荐写法、等价形式等）
+- **SCQ 叙事式卡面（3.0，2026-08 全牌组迭代确认）**：
+  - 概念/机制卡正面按 **背景(S) → 冲突/悖论(C) → 代码 → 问题(Q)** 叙事，
+    让卡片自带认知缺口；生产版**纯叙事、不带 S/C/Q 标签**（标签仅草稿自检用）
+  - 冲突是卡片的"钩子"：陷阱、反直觉点或常见误区；问题必须紧扣代码与冲突提出
+  - 背面直接解答：先结论链再要点，不重复正面代码
+  - 详见 `docs/card-authoring-policy.md` SCQ Narrative Card Face 一节
 - **Vary question formats by knowledge type**: concept/mechanism → Q/A with
   scenario code on the front; concrete value/API name/keyword → cloze (挖空);
   easily-confused items → multiple choice with meaningful, non-overlapping

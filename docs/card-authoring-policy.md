@@ -54,6 +54,47 @@ cl::values(clEnumValN(DumpAST, "ast", "output the AST dump"));
 For a "概念/机制" card, put the code example **in the front** as the
 scenario, then ask the question. The back then explains.
 
+## SCQ Narrative Card Face (3.0 范式, 2026-08 迭代确认)
+
+Concept/mechanism cards use an **SCQ narrative** — 背景 → 冲突 → 问题 — instead of
+flat exposition, so the card carries its own cognitive gap. Production cards are
+**pure narrative, no S/C/Q labels** (labels are only for the drafting stage / self-check).
+
+Front structure:
+
+1. **S — 背景铺垫**: one line setting the scene (what this is for: scenario, use case, premise).
+2. **C — 冲突/悖论**: the trap, counter-intuitive point, or common mistake — the card's hook.
+3. **代码场景**: shown right after the conflict (appears ONCE on the front).
+4. **Q — 核心问题**: tied to the code and the conflict.
+
+Back structure:
+
+5. **A — 直接解答**: conclusion chain first, then bullet points; do NOT repeat front code.
+
+Example (拷贝构造参数为什么必须是引用):
+
+```text
+拷贝构造参数为什么必须是引用
+
+拷贝构造函数负责"复制一份"——传参、返回、A b = a; 都靠它。
+
+但它自己的参数若按值传递，就陷入悖论——拷贝它，又需要拷贝构造：
+
+MyClass(const MyClass& o); // ✓ 正确
+MyClass(MyClass o);        // ✗ 无限递归
+
+为什么按值传参必然无限递归？const T& 规避了什么？
+---
+值传递本身就调用拷贝构造 → 参数又要按值传 → 再调拷贝构造……
+无限递归，直接栈溢出。
+
+const T& 一次解决两个问题：
+- 只传地址，不触发拷贝，递归链被切断
+- const 保证不修改原对象，且能绑定右值
+```
+
+Batch-upgraded the whole C++ deck to this style (2026-08, 45/45 verified).
+
 ## Question Formats (问题形式多样化)
 
 Pick the format that matches the knowledge point; do not default to Q/A only.
