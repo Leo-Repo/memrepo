@@ -2,6 +2,16 @@
 
 MemRepo cards are written for mobile review first. A card should usually fit on one phone screen after the answer is revealed.
 
+## 范式版本约定 (Versioning Convention)
+
+制卡范式采用 **Vx.x.x 三位版本号** 维护，随迭代递增：
+
+- **主版本**（x.0.0）：卡面结构级变更（如 V2.x → V3.0.0 SCQ 叙事式）
+- **次版本**（0.x.0）：规则增补/调整（如 V2.0.0 → V2.1.0 正面格式四规则）
+- **修订版**（0.0.x）：措辞澄清、示例修正，不改变规则含义
+
+当前范式版本：**V3.0.0**（= V2.1.0 + SCQ 叙事式卡面）
+
 ## Three Principles
 
 Use these principles for every card:
@@ -19,7 +29,7 @@ Per the official Markji card-making guide (墨墨记忆卡 260413 公告):
 
 **Rule: never ask "why / what is X" without first showing X.**
 
-**2.1 范式（迭代确认版）：**
+**范式 V2.1.0（迭代确认版）：**
 
 1. **标题 = 核心知识点短语**（一行），不是操作指令。
    - ❌ `看这段代码：`、`对比两种写法：`
@@ -54,7 +64,7 @@ cl::values(clEnumValN(DumpAST, "ast", "output the AST dump"));
 For a "概念/机制" card, put the code example **in the front** as the
 scenario, then ask the question. The back then explains.
 
-## SCQ Narrative Card Face (3.0 范式, 2026-08 迭代确认)
+## SCQ Narrative Card Face (范式 V3.0.0, 2026-08 迭代确认)
 
 Concept/mechanism cards use an **SCQ narrative** — 背景 → 冲突 → 问题 — instead of
 flat exposition, so the card carries its own cognitive gap. Production cards are
