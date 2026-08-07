@@ -10,7 +10,7 @@ MemRepo cards are written for mobile review first. A card should usually fit on 
 - **次版本**（0.x.0）：规则增补/调整（如 V2.0.0 → V2.1.0 正面格式四规则）
 - **修订版**（0.0.x）：措辞澄清、示例修正，不改变规则含义
 
-当前范式版本：**V3.0.0**（= V2.1.0 + SCQ 叙事式卡面）
+当前范式版本：**V3.0.1**（= V2.1.0 + SCQ 叙事式卡面 + 段落连续排版规则）
 
 ## Three Principles
 
@@ -80,6 +80,10 @@ Front structure:
 Back structure:
 
 5. **A — 直接解答**: conclusion chain first, then bullet points; do NOT repeat front code.
+
+**排版规则（V3.0.1 修订）**: S → C → 代码 → Q 段间**不留空行**，叙事连续成段；
+仅「标题后」与「问题前」保留空行作为视觉分隔。代码行紧接 C 的冒号、Q 紧接代码，
+保证一屏内行文连贯。
 
 Example (拷贝构造参数为什么必须是引用):
 

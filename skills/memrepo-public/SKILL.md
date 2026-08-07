@@ -40,6 +40,7 @@ Use this skill to convert public or explicitly authorized learning material into
   - 概念/机制卡正面按 **背景(S) → 冲突/悖论(C) → 代码 → 问题(Q)** 叙事，
     让卡片自带认知缺口；生产版**纯叙事、不带 S/C/Q 标签**（标签仅草稿自检用）
   - 冲突是卡片的"钩子"：陷阱、反直觉点或常见误区；问题必须紧扣代码与冲突提出
+  - 排版：S→C→代码→Q 段间**不留空行**，叙事连续成段（仅标题后、问题前保留空行分隔）
   - 背面直接解答：先结论链再要点，不重复正面代码
   - 详见 `docs/card-authoring-policy.md` SCQ Narrative Card Face 一节
 - **Vary question formats by knowledge type**: concept/mechanism → Q/A with
