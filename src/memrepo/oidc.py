@@ -26,6 +26,7 @@ Operational notes learned from the platform:
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import secrets
@@ -35,6 +36,11 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
+
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - non-POSIX (Windows): degrade to no locking
+    fcntl = None
 
 DEFAULT_ISSUER = "https://accounts.maimemo.com/oidc"
 DEFAULT_TOKEN_FILE = Path.home() / ".hermes" / "maimemo_tokens.json"
@@ -118,6 +124,33 @@ def token_file_path() -> Path:
     return Path(os.environ.get("MAIMEMO_TOKEN_FILE", DEFAULT_TOKEN_FILE))
 
 
+def _lock_path() -> Path:
+    """Sidecar lock file guarding the token file against concurrent refresh races."""
+    return Path(str(token_file_path()) + ".lock")
+
+
+@contextlib.contextmanager
+def token_lock():
+    """Exclusive advisory lock around token read→refresh→write critical sections.
+
+    Multiple sessions (feishu / weixin / lightclawbot / workbench) share one token
+    file; without this lock they race on the single-use refresh_token and produce
+    ``invalid_grant``. flock serializes the refresh so only one process rotates the
+    token; the others re-read the fresh tokens afterwards.
+    """
+    if fcntl is None:  # pragma: no cover - non-POSIX fallback
+        yield
+        return
+    path = _lock_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w") as fh:
+        fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+
+
 def save_tokens(payload: dict[str, Any]) -> dict[str, Any]:
     """Persist tokens, keeping the previous refresh_token if the server omitted it."""
     path = token_file_path()
@@ -169,16 +202,21 @@ def exchange_code(code: str) -> dict[str, Any]:
         "client_id": _client_id(),
         "client_secret": _client_secret(),
     }
-    payload = _post_form(f"{_issuer()}/token", fields)
-    if "access_token" not in payload:
-        raise OidcError(f"Token exchange failed: {json.dumps(payload, ensure_ascii=False)}")
-    return save_tokens(payload)
+    with token_lock():
+        payload = _post_form(f"{_issuer()}/token", fields)
+        if "access_token" not in payload:
+            raise OidcError(f"Token exchange failed: {json.dumps(payload, ensure_ascii=False)}")
+        return save_tokens(payload)
 
 
-def refresh_tokens(tokens: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Refresh the access token. Echoes the originally granted scope and persists
-    the rotated refresh_token."""
-    tokens = tokens or load_tokens()
+def _needs_refresh(tokens: dict[str, Any]) -> bool:
+    saved_at = int(tokens.get("saved_at", 0))
+    expires_in = int(tokens.get("expires_in", 0))
+    return bool(expires_in) and time.time() - saved_at > expires_in - GRACE_SECONDS
+
+
+def _refresh_locked(tokens: dict[str, Any]) -> dict[str, Any]:
+    """POST a refresh (lock already held) and persist the rotated tokens."""
     refresh_token = tokens.get("refresh_token", "")
     if not refresh_token:
         raise OidcError("No refresh_token saved; re-run the authorization flow.")
@@ -195,11 +233,20 @@ def refresh_tokens(tokens: dict[str, Any] | None = None) -> dict[str, Any]:
     return save_tokens(payload)
 
 
+def refresh_tokens(tokens: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Refresh the access token under the token lock."""
+    with token_lock():
+        return _refresh_locked(tokens or load_tokens())
+
+
 def resolve_access_token() -> str:
     """Return a valid access token, refreshing when near expiry.
 
     Falls back to the legacy MAIMEMO_TOKEN environment variable when no OIDC
     tokens are stored (Route 1 personal token for quick validation).
+
+    Refreshes are serialized by an advisory file lock so that concurrent
+    sessions sharing one token file do not race the single-use refresh_token.
     """
     legacy = os.environ.get("MAIMEMO_TOKEN", "").strip()
     path = token_file_path()
@@ -219,9 +266,12 @@ def resolve_access_token() -> str:
     access = tokens.get("access_token", "")
     if not access:
         raise OidcError("Saved tokens contain no access_token.")
-    saved_at = int(tokens.get("saved_at", 0))
-    expires_in = int(tokens.get("expires_in", 0))
-    if expires_in and time.time() - saved_at > expires_in - GRACE_SECONDS:
-        refreshed = refresh_tokens(tokens)
-        return refreshed["access_token"]
+    if _needs_refresh(tokens):
+        with token_lock():
+            # Re-read after acquiring the lock: another process may have already
+            # refreshed while we waited. Only rotate the token if still stale.
+            tokens = load_tokens()
+            if _needs_refresh(tokens):
+                tokens = _refresh_locked(tokens)
+            return tokens["access_token"]
     return access
