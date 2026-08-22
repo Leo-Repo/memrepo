@@ -34,7 +34,7 @@ Reference documents:
 
 ## Current Release
 
-Version: `v1.1.0`
+Version: `v1.2.0`
 
 This release implements the full personal-agent workflow: capture fragmented
 knowledge anywhere, let an AI Agent turn it into memory cards, sync cards into
@@ -46,22 +46,30 @@ Implemented:
 - Local CLI for privacy scanning, card validation, Markji card inspection, card creation, and card updates.
 - **MaiMemo OIDC OAuth 2.0** (Route 2): authorization-code flow with
   `refresh_token` auto-renewal (requires `prompt=consent`), token rotation,
-  and automatic fallback to the legacy `MAIMEMO_TOKEN` env var.
+  concurrent-refresh safety via an flock sidecar lock, and automatic fallback
+  to the legacy `MAIMEMO_TOKEN` env var.
 - **Feishu knowledge-base publishing**: create / list / clear / rebuild wiki
   documents, markdown -> docx block conversion, and an `upsert` flow that
   rebuilds a document in place (整篇重建).
 - **`memrepo sync`**: fetch a Markji deck (optionally one chapter), render a
   book-style Markdown document, and publish/rebuild it in a Feishu wiki space.
 - Public Agent skill and private overlay template.
-- Mobile-first Markji card authoring rules: atomic, structured, polished.
-- C++ deck experiment using Markji API (34 cards across 3 chapters).
+- Mobile-first Markji card authoring rules: atomic, structured, polished
+  (SCQ narrative paradigm, currently V3.0.x).
+- **墨墨背单词 vocabulary (记单词) workflow**: a `memo`-domain client
+  (`src/memrepo/vocabulary.py`) that manages word-books (词本), vocabulary, and
+  word cards (释义/助记/例句), plus the 记单词 card paradigm
+  (`docs/vocabulary-card-policy.md`, V1.0.0). Requires the additional
+  `open.memo.content` scope.
+- C++ deck experiment using Markji API (50 cards across 3 chapters).
 
 Not implemented yet (out of scope for single-user use):
 
 - Multi-user token management / per-user authorization.
 - Full MemRepo Gateway HTTP service (the local CLI + Agent skill covers the
   single-user workflow).
-- Markji review/study-data API is not exposed by the open platform yet; the
+- Markji review/study-data API is not exposed by the open platform yet (the
+  vocabulary `study/*` endpoints also returned 404 as of 2026-08); the
   review-feedback loop relies on the user telling the Agent which cards need
   reinforcement.
 
@@ -70,7 +78,7 @@ Target architecture (single-user, implemented):
 ```text
 Hermes / Doubao / Web Agent + Skill
         ↓
-memrepo CLI (oidc.py · maimemo.py · sync.py · feishu.py)
+memrepo CLI (oidc.py · maimemo.py · vocabulary.py · sync.py · feishu.py)
         ↓
 Markji / MaiMemo Memory Card API  ──┐
         └── 复习反馈（手动）          │
@@ -85,6 +93,7 @@ This repository is safe to publish by design:
 - API application guide: `docs/api-application.md`
 - Doubao private Agent guide: `docs/doubao-private-agent.md`
 - Card authoring policy: `docs/card-authoring-policy.md`
+- Vocabulary (记单词) card paradigm: `docs/vocabulary-card-policy.md`
 - Deck structure policy: `docs/deck-structure-policy.md`
 - Release privacy checklist: `docs/security-and-release.md`
 - Python CLI: `python -m memrepo`
@@ -116,7 +125,7 @@ authorization flow once:
 ```bash
 export MAIMEMO_CLIENT_ID="..." MAIMEMO_CLIENT_SECRET="..." \
        MAIMEMO_REDIRECT_URI="https://your-domain" \
-       MAIMEMO_SCOPES="openid profile open.markji.content offline_access"
+       MAIMEMO_SCOPES="openid profile open.markji.content open.memo.content offline_access"
 python -m memrepo maimemo oidc-auth-url        # open the printed URL, authorize
 python -m memrepo maimemo oidc-exchange <CODE> # exchange the code for tokens
 python -m memrepo maimemo oidc-status          # verify tokens are healthy
@@ -139,5 +148,25 @@ The sync command rebuilds the target document in place (整篇重建): existing
 document with the same title is cleared and rewritten, otherwise a new wiki
 node is created. Chapter grouping is done by the Markji chapter the cards
 belong to.
+
+**Add a vocabulary word (记单词) to a word-book:**
+
+```python
+from memrepo import vocabulary
+
+vocabulary.add_word(
+    "mnemonic",
+    interpretation="n. 助记符，记忆术；adj. 助记的，记忆的",
+    note="源自希腊记忆女神 Mnemosyne，首字母 m 不发音，与 memory 同源",
+    note_type="词源",
+    phrase="A mnemonic is a device that helps you remember something.",
+    phrase_interpretation="助记符是一种帮你记忆的工具。",
+    notepad_id="<word-book id>",
+    chapter="学习",
+)
+```
+
+This requires the `open.memo.content` scope (see the OIDC scopes above). The
+card paradigm is documented in `docs/vocabulary-card-policy.md` (V1.0.0).
 
 The repository intentionally excludes `.env`, `memrepo.private.yaml`, `exports/`, logs, caches, and any real API credentials.
