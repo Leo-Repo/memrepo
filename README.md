@@ -61,7 +61,7 @@ Implemented:
   word cards (释义/助记/例句), plus the 记单词 card paradigm
   (`docs/vocabulary-card-policy.md`, V1.0.0). Requires the additional
   `open.memo.content` scope.
-- C++ deck experiment using Markji API (50 cards across 3 chapters).
+- C++ deck experiment using Markji API.
 
 Not implemented yet (out of scope for single-user use):
 
