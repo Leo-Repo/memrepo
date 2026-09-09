@@ -10,7 +10,7 @@ MemRepo cards are written for mobile review first. A card should usually fit on 
 - **次版本**（0.x.0）：规则增补/调整（如 V2.0.0 → V2.1.0 正面格式四规则）
 - **修订版**（0.0.x）：措辞澄清、示例修正，不改变规则含义
 
-当前范式版本：**V3.0.2**（= V2.1.0 + SCQ 叙事式卡面 + 段落连续排版规则 + 单问句规则）
+当前范式版本：**V4.0.0**（= V2.1.0 精简规则 + 代码前置 + 按点问答）
 
 ## Three Principles
 
@@ -64,55 +64,53 @@ cl::values(clEnumValN(DumpAST, "ast", "output the AST dump"));
 For a "概念/机制" card, put the code example **in the front** as the
 scenario, then ask the question. The back then explains.
 
-## SCQ Narrative Card Face (范式 V3.0.0, 2026-08 迭代确认)
+## Code-First Point-by-Point Card Face (范式 V4.0.0, 2026-08 迭代确认)
 
-Concept/mechanism cards use an **SCQ narrative** — 背景 → 冲突 → 问题 — instead of
-flat exposition, so the card carries its own cognitive gap. Production cards are
-**pure narrative, no S/C/Q labels** (labels are only for the drafting stage / self-check).
+Concept/mechanism cards put the **code example first** (right after the title), then
+ask **numbered, code-specific questions**, and answer them **point by point**. This
+replaces the SCQ narrative: the SCQ style produced questions that were not tied to the
+code, not specific enough, and misaligned with their answers (2026-08 deck-wide audit
+found exactly these defects; all 50 cards reorganized).
 
 Front structure:
 
-1. **S — 背景铺垫**: one line setting the scene (what this is for: scenario, use case, premise).
-2. **C — 冲突/悖论**: the trap, counter-intuitive point, or common mistake — the card's hook.
-3. **代码场景**: shown right after the conflict (appears ONCE on the front).
-4. **Q — 核心问题**: tied to the code and the conflict.
+1. **标题** — 知识点短语（一行）。
+2. **代码示例** — 紧跟标题；注释只做「标签」不「剧透」；每行一条 `[T#,!!f3f4f6#...]`。
+3. **按点提问** — ① ② ③ 编号的问题，每个都直接针对代码的具体行为/输出/规则。
+4. **章节标签** — 最后一行。
 
 Back structure:
 
-5. **A — 直接解答**: conclusion chain first, then bullet points; do NOT repeat front code.
+5. **按点作答** — ① ② ③ 编号的答案，与问题**一一对应**（①↔①、②↔②）。
 
-**排版规则（V3.0.1 修订）**: S → C → 代码 → Q 段间**不留空行**，叙事连续成段；
-仅「标题后」与「问题前」保留空行作为视觉分隔。代码行紧接 C 的冒号、Q 紧接代码，
-保证一屏内行文连贯。
+**要点**:
 
-**单问句规则（V3.0.2 修订）**: 正面**只能有一个问句行**——即末尾的 Q。
-S（背景）与 C（冲突/悖论）必须用**陈述句**描述情境与反差，不得以问句开头或穿插问句；
-否则会出现"首问无代码依托、末问与首问重复"的语义不连贯（2026-08 批量审计 50 张卡发现 38 张此类问题，已全量修复）。
-QA 校验：正面问句行数必须 = 1。
+- 代码注释只标「标签」（如 `// 值传递`），不写「剧透」（如 `// r 底层存地址`）。
+- 问题必须能从代码直接读出答案，不能脱离代码泛泛而问。
+- 答案顺序与问题顺序严格对应，不允许答非所问或遗漏。
+- 取代 V3.x 的「衔接语」（自然引导句）：代码直接接标题，无需铺垫。
 
-Example (拷贝构造参数为什么必须是引用):
+Example (引用的底层本质):
 
 ```text
-拷贝构造参数为什么必须是引用
+引用的底层本质
 
-拷贝构造函数负责"复制一份"——传参、返回、A b = a; 都靠它。
+[T#,!!f3f4f6#int x = 42;]
+[T#,!!f3f4f6#int& r = x;]
+[T#,!!f3f4f6#r = 10;]
 
-但它自己的参数若按值传递，就陷入悖论——拷贝它，又需要拷贝构造：
+① r = 10 执行后，x 的值是多少？为什么？
+② sizeof(r) 等于多少？r 在内存里到底存了什么？
+③ 引用与指针的本质区别是什么？
 
-MyClass(const MyClass& o); // ✓ 正确
-MyClass(MyClass o);        // ✗ 无限递归
-
-为什么按值传参必然无限递归？const T& 规避了什么？
+[T#!90959b#章节：默认章节 · 点击空白显示答案]
 ---
-值传递本身就调用拷贝构造 → 参数又要按值传 → 再调拷贝构造……
-无限递归，直接栈溢出。
-
-const T& 一次解决两个问题：
-- 只传地址，不触发拷贝，递归链被切断
-- const 保证不修改原对象，且能绑定右值
+① x 变为 10。r 是 x 的别名，通过 r 写即写 x 本身。
+② sizeof(r) = sizeof(x)。标准层：引用是别名而非对象（是否占存储未指定）；实现层：编译器实现为存地址的"指针常量"，常优化成纯别名。
+③ 引用必须初始化、不可改绑、自动解引用；指针可空、可改指向、需手动 *。
 ```
 
-Batch-upgraded the whole C++ deck to this style (2026-08, 45/45 verified).
+Batch-upgraded the whole C++ deck to this style (2026-08, 50/50 verified).
 
 ## Question Formats (问题形式多样化)
 

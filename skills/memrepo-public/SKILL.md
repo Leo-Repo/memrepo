@@ -36,15 +36,13 @@ Use this skill to convert public or explicitly authorized learning material into
   - 衔接语 = 自然引导，**不带身份标签**（勿用"面试官追问："）
   - 代码**只在正面出现一次**，问题紧扣代码上下文具体提出
   - 背面**不重复**正面已有代码，直接解答；可保留背面独有的补充代码（反例、推荐写法、等价形式等）
-- **SCQ 叙事式卡面（范式 V3.0.2，2026-08 全牌组迭代确认）**：
-  - 概念/机制卡正面按 **背景(S) → 冲突/悖论(C) → 代码 → 问题(Q)** 叙事，
-     让卡片自带认知缺口；生产版**纯叙事、不带 S/C/Q 标签**（标签仅草稿自检用）
-  - **单问句规则（V3.0.2）**：正面**只能有一个问句行**（末尾 Q）；S/C 必须用陈述句，
-     不得以问句开头或穿插问句（否则首问突兀、末问重复）
-  - 冲突是卡片的"钩子"：陷阱、反直觉点或常见误区；问题必须紧扣代码与冲突提出
-  - 排版：S→C→代码→Q 段间**不留空行**，叙事连续成段（仅标题后、问题前保留空行分隔）
-  - 背面直接解答：先结论链再要点，不重复正面代码
-  - 详见 `docs/card-authoring-policy.md` SCQ Narrative Card Face 一节
+- **代码前置 + 按点问答卡面（范式 V4.0.0，2026-08 全牌组重构确认）**：
+  - 概念/机制卡正面：**标题 → 代码示例（紧跟标题）→ ① ② ③ 按点提问 → 章节标签**
+  - 代码注释只做「标签」（如 `// 值传递`），不做「剧透」（如 `// r 底层存地址`）
+  - 问题**必须针对代码**的具体行为/输出/规则，能直接从代码读出答案，不能泛泛而问
+  - 背面：① ② ③ 答案与问题**一一对应**（①↔①、②↔②），顺序严格一致
+  - 取代 V3.x SCQ 叙事（曾致问题脱离代码、不具体、答非所问）
+  - 详见 `docs/card-authoring-policy.md` Code-First Point-by-Point Card Face 一节
 - **Vary question formats by knowledge type**: concept/mechanism → Q/A with
   scenario code on the front; concrete value/API name/keyword → cloze (挖空);
   easily-confused items → multiple choice with meaningful, non-overlapping
