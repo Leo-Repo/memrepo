@@ -5,10 +5,10 @@ Manages word-books (词本 / notepad) and word cards (释义 / 助记 / 例句) 
 
 Scope requirement
 -----------------
-Unlike the markji (记忆卡) domain (scope ``open.markji.content``), the memo domain
-requires the additional OIDC scope ``open.memo.content``. Re-authorize with a
-``prompt=consent`` authorization URL carrying both scopes to obtain a token that
-can reach these endpoints.
+The shared MaiMemo apikey (``MAIMEMO_TOKEN``) authorizes BOTH the markji
+(记忆卡) and memo (背单词) domains. Prefer the apikey directly (resolved
+2026-08: memo also works with the same apikey as markji). OIDC with scope
+``open.memo.content`` is a legacy fallback only when no apikey is set.
 
 Endpoint notes learned from the platform (2026-08):
 - ``interpretation`` POST requires ``tags`` AND ``status``.
@@ -56,6 +56,12 @@ class VocabError(RuntimeError):
 
 
 def _token() -> str:
+    # The shared MaiMemo apikey (MAIMEMO_TOKEN) authorizes BOTH the markji
+    # (记忆卡) and memo (背单词) domains. Prefer it directly; OIDC is only a
+    # legacy fallback when no apikey is configured.
+    token = os.environ.get("MAIMEMO_TOKEN", "").strip()
+    if token:
+        return token
     from .oidc import resolve_access_token
 
     return resolve_access_token()
